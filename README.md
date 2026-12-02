@@ -10,8 +10,9 @@ app/training.py      splits, model comparison, evaluation, intervals, artifacts
 app/prediction.py    request normalisation, inference, explanations
 app/main.py          FastAPI endpoints
 app/train.py         command-line training entry point
-app/generate_vehicle_options.py   builds app/reference/vehicle_options.json from the dataset
-app/reference/       vehicle_options.json: the vehicles the training data covers (served by /vehicle-options)
+app/generate_vehicle_options.py   builds app/reference/vehicle_options.json from the datasets (see "Data sources")
+app/variant_catalog.py            variant lists and their specifications, derived from listing datasets
+app/reference/       vehicle_options.json: the vehicles the training data covers, with variants (served by /vehicle-options)
 models/              versioned model bundles and registry (not in Git: see "Deploying the model")
 reports/             reproducible JSON reports of the last training run
 tests/               unit/API tests (use temporary folders and a small synthetic model)
@@ -97,6 +98,26 @@ The evaluation report also contains errors by major make, common make-model, pri
 The service reserves a calibration split and calculates the finite-sample corrected 90th percentile of absolute calibration residuals. The current error radius is PKR 632,402.86. It is subtracted from and added to the point prediction, with the lower bound clipped at zero. Untouched-test empirical coverage is 89.97%.
 
 For the selected scikit-learn model, important factors come from held-out permutation importance. If CatBoost is selected in a future training run, local SHAP contributions are returned where available. No random explanation or invented confidence percentage is generated. Detailed metrics, configurations, segmented errors, and range calibration remain in `reports/model_evaluation.json`, not the customer-facing interface.
+
+## Data sources
+
+All three datasets were collected from public PakWheels listings by their authors; this project does not collect data from PakWheels itself.
+
+| Used for | Dataset | Author | Licence |
+|---|---|---|---|
+| Model training, vehicle list, body type and year-level specifications | [Pakistan Used Car Prices 2023](https://www.kaggle.com/datasets/talhabarkaatahmad/pakistan-used-car-prices-2023) (`pakwheels_used_car_data_v02.csv`) | Talha Barkaat Ahmad | CC BY-SA 4.0 |
+| Variant names, engine, transmission and assembly per variant | [Used car prices in Pakistan 2021](https://www.kaggle.com/datasets/mustafaimam/used-car-prices-in-pakistan-2021) | Syed Mustafa Imam | CC0 |
+| Variant names, engine, transmission and fuel per variant (model years up to 2022 only) | [Pakistan Used Cars Dataset: Prices & Specs 2026](https://www.kaggle.com/datasets/danishjmeo/pakistan-used-cars-dataset-prices-and-specs-2026) | Danish Javaid Meo | Research and educational use only |
+
+The two variant datasets are not kept in Git. The 2026 dataset may be used only for research and education: it must be removed or replaced before any commercial use.
+
+`app/reference/vehicle_options.json` lists, for every make, model and year the model was trained on, the specifications seen in training and, where the listings support one, a variant list (`app/variant_catalog.py`). A variant is listed when at least 3 listings name it; a specification value is offered when at least 20% of the variant's listings, and at least 2 of them, show it; when the variant's name states an engine size ("TX 4.0"), only engine sizes within 15% of it are offered; a fuel named in the variant ("Hybrid") is used when no listing of the variant records one, and only if the model was trained on that fuel; otherwise a fuel is taken from the training data only when at least 80% of that model year agrees; a body type is fixed only when the model year has a single body type. Fuels the model was not trained on are never offered. To rebuild it after changing the training data or the rules, download both Kaggle files and run:
+
+```bash
+python -m app.generate_vehicle_options \
+  --variants-2021 "<folder>/Used_car_prices_in_Pakistan_cleaned.csv" \
+  --variants-2026 "<folder>/pakwheels_used_cars_2026_clean.csv"
+```
 
 ## Commands
 

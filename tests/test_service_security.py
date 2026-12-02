@@ -119,7 +119,7 @@ def test_vehicle_options_are_served_with_the_key_and_match_the_shipped_file(monk
     assert response.status_code == 200
     body = response.json()
     assert body == json.loads(main.VEHICLE_OPTIONS_PATH.read_text(encoding="utf-8"))
-    assert body["version"] == 1 and any(item["make"] == "Toyota" for item in body["makes"])
+    assert body["version"] == 2 and any(item["make"] == "Toyota" for item in body["makes"])
     assert all(item["models"] for item in body["makes"])
 
 

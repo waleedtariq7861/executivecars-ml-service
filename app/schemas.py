@@ -30,6 +30,12 @@ class PredictionInput(BaseModel):
     def normalize_text(cls, value: str) -> str:
         return " ".join(value.strip().split()).title()
 
+    @field_validator("assemblyType")
+    @classmethod
+    def local_as_trained(cls, value: str) -> str:
+        # The training CSV marks only imported cars, so the model learned local cars as "Unknown".
+        return "Unknown" if value == "Local" else value
+
 
 class TrainingRequest(BaseModel):
     records: list[dict[str, Any]] = Field(min_length=1, max_length=100_000)
